@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import hmac
-from flask import Blueprint, render_template, session as flask_session
+from pathlib import Path
+from flask import Blueprint, abort, render_template, send_from_directory, session as flask_session
 
 from config import settings
 from database.db import db_session, get_chaos_mode
@@ -11,6 +12,15 @@ from knowledge_base.retriever import get_retriever
 from services.tracing import get_telemetry_summary
 
 pages_bp = Blueprint("pages", __name__)
+
+REACT_DIST_DIR = Path(__file__).resolve().parent.parent / "static" / "react"
+
+
+def _serve_react_index():
+    index_file = REACT_DIST_DIR / "index.html"
+    if not index_file.exists():
+        abort(503, description="React frontend build missing in static/react/.")
+    return send_from_directory(REACT_DIST_DIR, "index.html")
 
 
 def _common_ctx(active_page: str) -> dict:
@@ -30,7 +40,47 @@ def _common_ctx(active_page: str) -> dict:
     }
 
 
+# ---------------------------------------------------------------------------
+# Integrated Dyad React SPA routes (same-origin with /api/* and HttpOnly cookie)
+# ---------------------------------------------------------------------------
+
 @pages_bp.route("/")
+@pages_bp.route("/workspace")
+@pages_bp.route("/ledger")
+@pages_bp.route("/policies")
+@pages_bp.route("/monitor")
+@pages_bp.route("/security")
+@pages_bp.route("/evaluations")
+def react_spa():
+    return _serve_react_index()
+
+
+@pages_bp.route("/assets/<path:filename>")
+def react_assets(filename: str):
+    return send_from_directory(REACT_DIST_DIR / "assets", filename)
+
+
+@pages_bp.route("/favicon.ico")
+def react_favicon():
+    return send_from_directory(REACT_DIST_DIR, "favicon.ico")
+
+
+@pages_bp.route("/placeholder.svg")
+def react_placeholder():
+    return send_from_directory(REACT_DIST_DIR, "placeholder.svg")
+
+
+@pages_bp.route("/robots.txt")
+def react_robots():
+    return send_from_directory(REACT_DIST_DIR, "robots.txt")
+
+
+# ---------------------------------------------------------------------------
+# Legacy Jinja2 fallback views (preserved intact under /legacy/*)
+# ---------------------------------------------------------------------------
+
+@pages_bp.route("/legacy")
+@pages_bp.route("/legacy/")
 def overview():
     with db_session() as conn:
         total_orders = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
@@ -77,33 +127,33 @@ def overview():
     return render_template("overview.html", kpis=kpis, recent_audit=recent_audit, **_common_ctx("overview"))
 
 
-@pages_bp.route("/workspace")
+@pages_bp.route("/legacy/workspace")
 def workspace():
     return render_template("workspace.html", **_common_ctx("workspace"))
 
 
-@pages_bp.route("/ledger")
+@pages_bp.route("/legacy/ledger")
 def ledger():
     return render_template("ledger.html", **_common_ctx("ledger"))
 
 
-@pages_bp.route("/policies")
+@pages_bp.route("/legacy/policies")
 def policies():
     retriever = get_retriever()
     docs = [d.to_dict() for d in retriever.documents]
     return render_template("policies.html", docs=docs, **_common_ctx("policies"))
 
 
-@pages_bp.route("/monitor")
+@pages_bp.route("/legacy/monitor")
 def monitor():
     return render_template("monitor.html", **_common_ctx("monitor"))
 
 
-@pages_bp.route("/security")
+@pages_bp.route("/legacy/security")
 def security():
     return render_template("security.html", **_common_ctx("security"))
 
 
-@pages_bp.route("/evaluations")
+@pages_bp.route("/legacy/evaluations")
 def evaluations():
     return render_template("evaluations.html", **_common_ctx("evaluations"))

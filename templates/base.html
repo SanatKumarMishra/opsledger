@@ -55,7 +55,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div>Ref Date: <span class="mono">{{ as_of_date }}</span> <span style="font-size:10px;opacity:0.8;">({{ 'live' if date_mode == 'live_system_date' else 'pinned' }})</span></div>
+        <div>{% if date_mode == 'live_system_date' %}Live Date:{% else %}Pinned Date:{% endif %} <span class="mono">{{ as_of_date }}</span></div>
         <div style="margin-top:4px;font-size:10.5px;color:{% if storage_is_ephemeral %}#fcd34d{% else %}var(--text-muted){% endif %};" title="{{ persistence_notice }}">
           Storage: <span class="mono">{{ storage_mode }}</span>
         </div>
@@ -80,7 +80,7 @@
           <button id="globalResetBtn" class="btn btn-secondary btn-sm"
             data-public-reset="{{ 'true' if public_reset_enabled else 'false' }}"
             data-admin-token="{{ 'true' if admin_token_configured else 'false' }}"
-            title="Reset SQLite database back to clean 38-order seed snapshot (requires ALLOW_PUBLIC_RESET=true or X-Admin-Token)">
+            title="Reset SQLite database back to the clean seeded demo snapshot (requires ALLOW_PUBLIC_RESET=true or X-Admin-Token)">
             Reset Demo DB
           </button>
         </div>

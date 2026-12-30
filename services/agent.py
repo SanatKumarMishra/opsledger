@@ -48,6 +48,13 @@ _QUESTION_POLICY_RE = re.compile(
     re.I,
 )
 
+# Narrow standalone greeting matcher — never intercepts operational questions or injections
+_GREETING_RE = re.compile(
+    r"^\s*(?:hi+|hello+|hey+|hiya|greetings|good\s+(?:morning|afternoon|evening)|howdy)"
+    r"(?:\s+(?:there|team|opsledger|assistant|everyone))?[\s!.,?]*$",
+    re.I,
+)
+
 _SYSTEM_PROMPT = (
     "You are OpsLedger, an enterprise e-commerce support operations agent. "
     "STRICT RULES: "
@@ -243,6 +250,18 @@ class OpsLedgerAgent:
             allowed_citations.add("POL-06 §3.1")
             evidence_corpus_parts.append(reply_text)
             self.memory.update_state(sid, new_state, title="Security Refusal")
+
+        # ---- Branch A2: Pure Friendly Greeting (never triggers abstention or escalation) ----
+        elif not explicit_oid and _GREETING_RE.match(user_message):
+            status = "OK"
+            reply_text = (
+                "Hello! I'm **OpsLedger**, your support operations assistant. "
+                "I can answer questions from our 10 operational policies with inline citations, "
+                "look up an order and calculate deterministic refunds (for example, `ORD-1002` or `ORD-1004`), "
+                "or help walk through Chaos Mode and prompt-injection tests. How can I help?"
+            )
+            evidence_corpus_parts.append(reply_text)
+            self.memory.update_state(sid, new_state, title=state.get("active_order_id") and f"Ticket: {state['active_order_id']}" or "Support Greeting")
 
         # ---- Branch B: Action intent missing Order ID -> ask user & remember slots ----
         elif is_action and not order_id:

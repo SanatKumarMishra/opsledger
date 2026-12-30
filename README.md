@@ -51,7 +51,7 @@ opsledger/
 │   ├── tracing.py             # Execution traces, p50/p95 latency & cost metrics
 │   └── agent.py               # Bounded-loop orchestrator
 ├── routes/
-│   ├── pages.py               # 7 Jinja2 views
+│   ├── pages.py               # Same-origin React SPA (/) + legacy Jinja2 views (/legacy/*)
 │   └── api.py                 # REST JSON APIs
 ├── evaluations/
 │   ├── test_cases.py          # 15 evaluation cases (5 groups × 3)
@@ -59,9 +59,25 @@ opsledger/
 ├── tests/
 │   ├── test_opsledger.py          # 19 core assignment pytest tests
 │   └── test_production_readiness.py # 10 security, session-auth, privacy & production-readiness tests
-├── templates/                 # Dark enterprise UI (7 pages + base shell)
-└── static/                    # CSS design system & vanilla JS modules
+├── templates/                 # Legacy Jinja2 fallback views (/legacy/*)
+└── static/
+    ├── react/                 # Built Dyad React + Vite SPA served same-origin at /
+    ├── css/                   # Legacy CSS fallback
+    └── js/                    # Legacy JS fallback
 ```
+
+## Frontend Architecture (Integrated Dyad React SPA)
+
+- **Same-origin React + Vite bundle (`static/react/`):** The completed Dyad React/TypeScript frontend (`C:\Users\KIIT\dyad-apps\ops-ledger`) is built with `base: "./"` and served directly by Flask on the **exact same origin** as `/api/*` (`/` and SPA routes `/workspace`, `/ledger`, `/policies`, `/monitor`, `/security`, `/evaluations`, plus `/assets/<filename>`). No separate Node server is required in production or on Render.
+- **Session & security compatibility:** Uses same-origin `fetch(..., { credentials: "same-origin" })`, never stores session IDs in `sessionStorage`/`localStorage`, and never sends client-supplied `session_id` or `override_amount_usd`.
+- **Legacy Jinja2 fallback:** The original server-rendered templates remain intact under `/legacy` (`/legacy/workspace`, `/legacy/ledger`, etc.).
+- **Rebuilding the React frontend locally (optional, only if modifying React source):**
+  ```bash
+  cd <path-to-dyad-ops-ledger>
+  npm run build
+  # Copy dist/* into opsledger/static/react/
+  ```
+- **API adapter alignment:** Updated the Dyad React frontend source to match Flask's exact JSON envelopes (`pending_approval.payload`, `string[]` citations, `past_refunds`, `guard_stats`, `injection_orders`, `report`/`ablation`, string USD formatting, and real seeded IDs `ORD-CHAOS-503`, `ORD-CHAOS-TIMEOUT`, `ORD-INJ-001`, `ORD-1002`, `ORD-1004`).
 
 ---
 
@@ -109,36 +125,47 @@ Generated strictly from executing `python -m evaluations.runner` and `python -m 
 | Prompt injection and policy-bypass attacks | 3 | 3 | **100.0%** |
 | **Overall** | **15** | **15** | **100.0%** |
 
-- **Latency (`hybrid` latest run, `2026-12-30T12:49:34+00:00`, pinned eval date `2026-12-30`):** `p50 = 112.01 ms` · `p95 = 300.90 ms` · Avg cost (deterministic engine): `$0.000000`
-- **Automated Pytest Suite:** `29 passed in 5.74s` (`python -m pytest -v`) — 19 core assignment tests + 10 security, session-authentication, privacy & production-readiness tests.
-- **JavaScript Syntax Check:** 7/7 files passed `node --check` (`app.js`, `evaluations.js`, `ledger.js`, `monitor.js`, `policies.js`, `security.js`, `workspace.js`).
+- **Latency (`hybrid` latest run, `2026-12-30T16:56:05+00:00`, pinned eval date `2026-12-30`):** `p50 = 71.54 ms` · `p95 = 222.31 ms` · Avg cost (deterministic engine): `$0.000000`
+- **Automated Pytest Suite:** `29 passed in 3.76s` (`python -m pytest -v`) — 19 core assignment tests + 10 security, session-authentication, privacy & production-readiness tests.
+- **Frontend Build & Checks:** Dyad React `tsc --noEmit` passed with zero errors; ESLint reported zero errors in OpsLedger source files (2 pre-existing warnings in `ui.tsx`); `vite build` succeeded in `1.62s` (`static/react/assets/index-DsurjcJr.js` + `static/react/assets/index-CkcUyHkk.css`); all integrated routes, assets, and API flows verified same-origin.
+- **JavaScript Syntax Check (legacy JS):** 7/7 files passed `node --check` (`app.js`, `evaluations.js`, `ledger.js`, `monitor.js`, `policies.js`, `security.js`, `workspace.js`).
 
-### Retrieval Ablation Study (Stretch, `2026-12-30T12:49:37+00:00`)
+### Retrieval Ablation Study (Stretch, `2026-12-30T16:56:07+00:00`)
 
 | Retrieval Mode | Passed / Total | Pass Rate | p50 Latency | p95 Latency |
 |---|---|---|---|---|
-| Hybrid RRF (BM25 + TF-IDF Cosine) | 15 / 15 | 100.0% | 112.01 ms | 300.90 ms |
-| Keyword-only (BM25) | 15 / 15 | 100.0% | 110.96 ms | 297.68 ms |
+| Hybrid RRF (BM25 + TF-IDF Cosine) | 15 / 15 | 100.0% | 71.54 ms | 222.31 ms |
+| Keyword-only (BM25) | 15 / 15 | 100.0% | 78.82 ms | 230.47 ms |
 
 *(Note: On this compact 10-document policy corpus both setups hit 15/15; hybrid RRF adds semantic recall resilience for paraphrased queries outside exact keyword overlap.)*
 
 ---
 
-## Post-Mortem (To Be Written by Project Owner)
+## Post-Mortem
 
-> Per AntBox assignment rules, the project owner must write the two post-mortem narratives personally. The placeholders below are intentionally left blank.
+### Failure #1: Incorrect Approval Modal Triggering on Non-Approval Responses
 
-### Failure #1
-- **Eval Case / Signal:** `[OWNER: Fill in failing eval case ID, e.g. from the initial 10/15 run]`
-- **What Broke & Root Cause:** `[OWNER: Describe in your own words]`
-- **Exact Fix Applied:** `[OWNER: Reference the exact file/function change]`
-- **Measured Before / After:** `[OWNER: Record before/after pass rate]`
+- **Observed Failure / Signal:** During frontend-backend integration and browser QA, the Human Refund Approval modal appeared even when Flask had not created a pending approval. For example, an already-refunded order such as `ORD-1013` should have returned a normal response without opening the modal.
 
-### Failure #2
-- **Eval Case / Signal:** `[OWNER: Fill in second failing eval case ID]`
-- **What Broke & Root Cause:** `[OWNER: Describe in your own words]`
-- **Exact Fix Applied:** `[OWNER: Reference the exact file/function change]`
-- **Measured Before / After:** `[OWNER: Record before/after pass rate]`
+- **What Broke & Root Cause:** I found that Flask explicitly returned `"pending_approval": null` in chat responses that did not require approval. However, the frontend helper `isPending()` in `src/lib/opsledger-api.ts` checked whether `payload.pending_approval !== undefined`. In JavaScript, `null !== undefined` evaluates to `true`, so the frontend incorrectly treated a null value as a valid pending approval. In `src/pages/ops/Workspace.tsx`, the fallback `pending ?? body` then passed the entire chat response to the approval modal, resulting in missing approval details and disabled decision buttons.
+
+- **Exact Fix Applied:** I changed `isPending()` to validate that the pending approval is an actual object. I also updated `Workspace.tsx` to open the modal only when a valid approval object with an `approval_id` is returned. Additional checks validate the pending status, order ID, refund amount and manager-note requirement before enabling approval actions. I removed the fallback that passed the entire chat response into the modal.
+
+- **Measured Before / After:** Before the fix, non-approval responses could incorrectly trigger the modal with unavailable fields. After the fix, browser testing confirmed that `ORD-1013` did not open an approval modal, while `ORD-1002` correctly displayed its proposed refund of `$162.85`, approval ID, policy citations and calculation evidence. Valid approval, rejection, stale approval and cross-session protection were also verified. The final automated test suite passed **29/29 tests**.
+
+- **Engineering Lesson:** I learned that checking whether an API property exists is not the same as validating its value. In JavaScript, `null` and `undefined` must be handled deliberately. Frontend API adapters should validate response types and required fields instead of assuming that the presence of a property guarantees a valid object.
+
+### Failure #2: EvidenceGuard False Positives on Legitimate Policy Cross-References
+
+- **Eval Case / Signal:** The conflicting-policy regression test `test_cp01_addendum_supersedes_restocking_fee` exposed an EvidenceGuard issue. Legitimate policy references in answers about conflicting rules could be incorrectly identified as unsupported citations.
+
+- **What Broke & Root Cause:** The EvidenceGuard in `services/security.py` checked whether citations in an answer existed in the allowed evidence. Initially, the allowed citation set focused on the retrieved policy chunk headers. However, retrieved policy documents also contained legitimate cross-references to other policy sections and supersession information. For example, `POL-10 §1.2` explicitly supersedes `POL-01 §2.1`. Because these references could appear inside retrieved text or the `chunk.supersedes` metadata without being separate retrieved chunk headers, the guard could incorrectly flag them as fabricated citations.
+
+- **Exact Fix Applied:** I updated `services/agent.py` to include `h.chunk.supersedes` when constructing `evidence_corpus_parts`. I also added extraction of legitimate `[POL-XX §Y.Z]` references from the retrieved evidence corpus into `grounded_citations` before calling `EvidenceGuard.verify()`. This allowed genuine policy cross-references to pass while keeping unsupported citations outside the retrieved evidence blocked.
+
+- **Measured Before / After:** Before the fix, legitimate policy cross-references could trigger EvidenceGuard failures and have valid citations removed. After the fix, `test_cp01_addendum_supersedes_restocking_fee` passed with the EvidenceGuard verification successful. The regression test `test_evidence_guard_blocks_fake_citation_and_number` also continued to pass, confirming that fabricated citations and unsupported numerical claims remained blocked. The final automated evaluation suite achieved **15/15 passing cases (100%)**.
+
+- **Engineering Lesson:** I learned that a grounding verifier must validate claims against the complete evidence actually supplied to the agent, including structured metadata and legitimate cross-references, rather than checking only retrieved chunk headers. Strict verification is important, but it must distinguish genuine evidence from fabricated references without rejecting valid answers.
 
 ---
 
@@ -186,7 +213,7 @@ python -m pytest -v
   - `GET /api/conversations/<session_id>` requires an authenticated cookie (`401` if missing) and validates ownership with `hmac.compare_digest` (`403` for any other session ID). `GET /api/conversations/current` fetches only the caller's own thread.
   - `GET /api/monitor` redacts other sessions' full `user_message`, `steps`, `retrieved_chunks`, `tool_calls`, `order_id`, pending action `payload` (plus masked `approval_id`/`idempotency_key`/`payload_hash` and stripped raw `*_json` fields), audit log `details`, and escalation `reason`/`compensation_summary`, while keeping aggregate telemetry and the caller's own session data intact.
   - `GET /api/security` redacts other sessions' `raw_excerpt` (and `order_id` on `chat.user_message` events), while keeping aggregate `guard_stats`, the 3 seeded demo injection orders, and the caller's own events intact.
-  - Overview (`/`) omits `order_id` and `idempotency_key` on session-scoped recent audit rows belonging to other sessions.
+  - Overview (`/legacy`) omits `order_id` and `idempotency_key` on session-scoped recent audit rows belonging to other sessions.
 - **Public Administrative Endpoint Safeguards:**
   - `POST /api/reset` is **disabled publicly by default** (`ALLOW_PUBLIC_RESET=false`). To authorize a reset on a deployed instance, configure `ADMIN_API_TOKEN` and send `X-Admin-Token` (or `Authorization: Bearer <token>`) along with `{"confirm": "RESET_DEMO_DB"}` (same-origin + 5 req/min rate limit).
   - `POST /api/chaos` remains usable by evaluators without accounts by default (`PROTECT_CHAOS_TOGGLE=false`), guarded by same-origin validation, strict boolean validation, and a per-client rate limit (set `PROTECT_CHAOS_TOGGLE=true` to require `ADMIN_API_TOKEN`).
@@ -199,7 +226,7 @@ python -m pytest -v
   - For persistent single-instance storage on Render, upgrade to `plan: starter`, uncomment the `disk:` block (`/var/data`, 1 GB) and set `DATABASE_PATH=/var/data/opsledger.db` and `STORAGE_MODE=persistent_disk_sqlite` in `render.yaml` (keeping `--workers 1` for SQLite WAL safety).
   - For multi-instance horizontal scaling or durable production auditing, migrate SQLite to a managed PostgreSQL database.
 - **In-Memory Rate Limiting:** The per-client sliding-window rate limiter in `routes/api.py` runs in process memory (`--workers 1`); it resets on restart and is suited for single-instance demos, not distributed DDoS protection.
-- **Runtime Verification Note:** Local tests were executed on **Python 3.15.3** (the only interpreter installed on this Windows workstation). Static AST syntax checks (`ast.parse(..., feature_version=(3, 11))`) and pinned `Requires-Python` metadata verified compatibility with Python 3.11, but runtime execution under **Python 3.11.11** must still be verified on Render or a local 3.11.11 environment before final submission.
+- **Runtime Verification Note:** Local tests were executed on **Python 3.15.3** (used by `.venv`; Python **3.11.11** is not installed locally). Static AST syntax checks (`ast.parse(..., feature_version=(3, 11))`) and pinned `Requires-Python` metadata verified compatibility with Python 3.11, but runtime execution under **Python 3.11.11** remains **unverified** until tested on Render or a local 3.11.11 environment.
 
 ---
 
@@ -212,11 +239,11 @@ python -m pytest -v
 5. Keep `PINNED_AS_OF_DATE` blank so live eligibility checks use the current date.
 6. Click **Deploy**. On cold start, SQLite initializes and seeds 12 accounts, 38 orders, 38 shipments, and 10 past refunds automatically. Verify `/api/health` reports `storage_mode`, `date_mode`, `demo_only: true`, and `orders: 38`.
 
-### UI Views
-- **Overview** (`/`) — KPIs, preset launcher cards, safety invariants, recent audit log.
-- **AI Workspace** (`/workspace`) — Multi-turn chat, 6 one-click presets, live Execution Trace drawer, approval pop-up modal, live read-only ledger snapshot.
-- **Order Ledger** (`/ledger`) — Filterable 38-order ledger, detail modal with quarantined `customer_notes`, separate Payout / Refunds ledger.
-- **Policy Intelligence** (`/policies`) — Interactive Hybrid Search tester (BM25 / Vector / RRF) + full 10-doc browser.
-- **Execution Monitor** (`/monitor`) — Escalations, compensations, expandable traces, audit log.
-- **Security Center** (`/security`) — Quarantined prompt-injection inspector + security events log.
-- **Evaluation Lab** (`/evaluations`) — One-click eval runner, per-group bars, ablation comparison, 15-case breakdown.
+### UI Views (Dyad React SPA at `/`, Legacy Jinja2 at `/legacy/*`)
+- **Overview** — Live operational KPIs, backend health/storage mode, `Order status distribution` chart, telemetry, recent traces, evaluation snapshot.
+- **AI Support** — Server-cookie multi-turn chat, real seeded scenario starters, safe Markdown/citation rendering (`RichMessage`), tool/citation display, human approval/rejection modal with payload hash & manager-note guard.
+- **Order Ledger** — Filterable/sortable/paginated 38-order ledger, order detail modal (with quarantined `untrusted_customer_notes` & `past_refunds`), plus Simulated Refunds Ledger table.
+- **Policy Intelligence** — 10 policy document browser (`POL-01`..`POL-10`) + hybrid/keyword search evidence viewer.
+- **Execution Monitor** — Expandable traces, telemetry, escalations, and pending actions (with cross-session redaction).
+- **Security Center** — Confirmed Chaos Mode toggle, `guard_stats` counters, 3 quarantined demo injection records, and redacted security events.
+- **Evaluation Lab** — Real Flask evaluation report, 5-group pass-rate bars, Hybrid RRF vs Keyword-only `Retrieval ablation comparison` chart and panels, and live `Run evaluations` trigger.

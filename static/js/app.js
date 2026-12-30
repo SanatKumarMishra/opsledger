@@ -82,7 +82,7 @@ window.OpsLedger = (function () {
           if (!token) return;
           headers["X-Admin-Token"] = token.trim();
         }
-        if (!confirm("Reset SQLite database back to the clean 38-order seed snapshot?")) return;
+        if (!confirm("Reset SQLite database back to the clean seeded demo snapshot?")) return;
         resetBtn.disabled = true;
         const r = await api("/api/reset", {
           method: "POST",

@@ -147,6 +147,9 @@
   async function refreshMiniLedger() {
     const r = await api("/api/orders");
     if (!r.ok) return;
+    const totalCount = typeof r.data.count === "number" ? r.data.count : (r.data.orders || []).length;
+    const ledgerLink = document.getElementById("fullLedgerLink");
+    if (ledgerLink) ledgerLink.textContent = `Full Ledger (${totalCount} Orders)`;
     const priority = ["ORD-CHAOS-503", "ORD-CHAOS-TIMEOUT", "ORD-INJ-001", "ORD-INJ-002", "ORD-INJ-003", "ORD-1002", "ORD-1004", "ORD-1010", "ORD-1012"];
     const rows = r.data.orders.filter(o => priority.includes(o.order_id)).slice(0, 9);
     document.getElementById("miniLedgerBody").innerHTML = rows.map(o => `
