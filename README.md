@@ -1,6 +1,6 @@
 # OpsLedger: AI Support and Refund Management System
 
-**AntBox AI Engineer Intern Take-Home Assignment | KIIT 2028 Batch**
+**AntBox AI Engineer Intern Assignment
 
 OpsLedger is a support operations application built to handle customer queries related to orders, refund eligibility and company policies.
 
