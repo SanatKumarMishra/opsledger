@@ -361,7 +361,7 @@ From the recorded hybrid retrieval run:
 
 The recorded backend test run completed with:
 
-`29 passed in 3.76s`
+`29 passed in 3.60s`
 
 This included:
 
@@ -374,10 +374,10 @@ The recorded frontend checks showed:
 
 - TypeScript: zero errors
 - ESLint: zero errors in OpsLedger source files, with 2 pre-existing warnings in `ui.tsx`
-- Vite production build: successful
+- Vite production build: successful (`1.95s`, `static/react/assets/index-DJstvKvm.js` + `static/react/assets/index-CkcUyHkk.css`)
 - Legacy JavaScript syntax checks: 7/7 passed
 
-The frontend bundle was also integrated into Flask and checked through the same-origin routes.
+The frontend bundle was also integrated into Flask and checked through the same-origin routes, including direct route reloads.
 
 ### Retrieval ablation study
 
