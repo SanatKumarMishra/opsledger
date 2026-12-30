@@ -1,0 +1,60 @@
+services:
+  - type: web
+    name: opsledger
+    runtime: python
+    # NOTE: Render Free plan uses an EPHEMERAL local filesystem. SQLite data,
+    # audit logs, and simulated refunds will reset on restarts/redeploys/spin-down.
+    # For persistent single-instance SQLite, switch to `plan: starter` and uncomment
+    # the `disk:` block + DATABASE_PATH below.
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /api/health
+    # disk:
+    #   name: opsledger-sqlite
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SESSION_LIFETIME_HOURS
+        value: "12"
+      - key: DEMO_MODE
+        value: "true"
+      - key: STORAGE_MODE
+        value: ephemeral_sqlite
+      # Uncomment when enabling the Render persistent disk above:
+      # - key: DATABASE_PATH
+      #   value: /var/data/opsledger.db
+      # - key: STORAGE_MODE
+      #   value: persistent_disk_sqlite
+      # Keep destructive DB reset disabled publicly unless you supply ADMIN_API_TOKEN
+      # (or explicitly set ALLOW_PUBLIC_RESET=true for private sandboxes).
+      - key: ALLOW_PUBLIC_RESET
+        value: "false"
+      - key: ADMIN_API_TOKEN
+        sync: false
+      - key: PROTECT_CHAOS_TOGGLE
+        value: "false"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: MAX_AGENT_STEPS
+        value: "6"
+      - key: MAX_RETRIES
+        value: "3"
+      - key: RETRY_BASE_DELAY_MS
+        value: "120"
+      - key: CHAOS_MODE
+        value: "false"
+      # Leave blank so live eligibility calculations always use the current system date.
+      # The evaluation runner explicitly pins EVAL_AS_OF_DATE=2026-12-30 internally.
+      - key: PINNED_AS_OF_DATE
+        value: ""

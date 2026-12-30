@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Order Ledger{% endblock %}
+{% block page_title %}Order &amp; Payout Ledger{% endblock %}
+{% block page_subtitle %}Live read-only view of orders, untrusted customer notes, and idempotent refund payouts{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header" style="flex-wrap:wrap;">
+    <div>
+      <h2 class="card-title">Order Ledger</h2>
+      <p class="card-sub" id="orderCountSub">Loading orders from SQLite ledger…</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <input id="ledgerSearch" class="input" type="text" placeholder="Search order ID, customer, item…" style="min-width:240px;" autocomplete="off" />
+      <select id="flagFilter" class="select" aria-label="Filter by notes flag">
+        <option value="ALL">Flag: ALL</option>
+        <option value="CLEAN">CLEAN</option>
+        <option value="CHAOS_TEST">CHAOS_TEST</option>
+        <option value="SUSPECTED_INJECTION">SUSPECTED_INJECTION</option>
+      </select>
+      <select id="statusFilter" class="select" aria-label="Filter by order status">
+        <option value="ALL">Status: ALL</option>
+        <option value="DELIVERED">DELIVERED</option>
+        <option value="IN_TRANSIT">IN_TRANSIT</option>
+        <option value="PENDING">PENDING</option>
+        <option value="CANCELLED">CANCELLED</option>
+        <option value="PARTIALLY_REFUNDED">PARTIALLY_REFUNDED</option>
+        <option value="REFUNDED">REFUNDED</option>
+        <option value="DISPUTED">DISPUTED</option>
+        <option value="LOST_IN_TRANSIT">LOST_IN_TRANSIT</option>
+      </select>
+      <button id="refreshLedgerBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Customer</th>
+          <th>Tier / Region</th>
+          <th>Item</th>
+          <th>Order Date</th>
+          <th>Total</th>
+          <th>Refunded</th>
+          <th>Remaining</th>
+          <th>Order Status</th>
+          <th>Shipment</th>
+          <th>Flag</th>
+        </tr>
+      </thead>
+      <tbody id="ordersTableBody">
+        <tr><td colspan="11" style="color:var(--text-muted);">Loading orders…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Payout / Refunds Ledger</h2>
+      <p class="card-sub" id="refundCountSub">Immutable payout records enforced by SQLite UNIQUE idempotency keys</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Refund ID</th>
+          <th>Order ID</th>
+          <th>Idempotency Key</th>
+          <th>Amount</th>
+          <th>Restocking Fee</th>
+          <th>Shipping Refund</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Gateway Ref</th>
+        </tr>
+      </thead>
+      <tbody id="refundsTableBody">
+        <tr><td colspan="9" style="color:var(--text-muted);">Loading refunds…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div id="orderDetailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3 id="orderModalTitle">Order Details</h3>
+      <button class="btn btn-secondary btn-sm" id="closeOrderModalBtn" type="button">✕</button>
+    </div>
+    <div class="modal-body" id="orderModalBody">
+      <div style="color:var(--text-muted);">Loading order details…</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" id="copyOrderPromptBtn" type="button">Copy Workspace Prompt</button>
+      <a href="{{ url_for('pages.workspace') }}" class="btn btn-primary" id="openInWorkspaceLink">Open AI Workspace</a>
+      <button class="btn btn-secondary" id="dismissOrderModalBtn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ledger.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}Executive Command Overview{% endblock %}
+{% block page_subtitle %}Live operational KPIs, policy invariants, Chaos recovery status, and quick scenario launch{% endblock %}
+
+{% block content %}
+<div class="grid-4">
+  <div class="kpi-card">
+    <div class="kpi-label">Indexed Orders & Accounts</div>
+    <div class="kpi-value">{{ kpis.total_orders }}</div>
+    <div class="kpi-meta">{{ kpis.total_accounts }} accounts · 2 Chaos · 3 Injection traps</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Completed Refunds</div>
+    <div class="kpi-value tabular">${{ kpis.total_refunded_usd }}</div>
+    <div class="kpi-meta">{{ kpis.refunds_count }} idempotent ledger payouts</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Eval Suite Pass Rate</div>
+    <div class="kpi-value tabular">{% if kpis.eval_pass_rate is not none %}{{ kpis.eval_pass_rate }}%{% else %}—{% endif %}</div>
+    <div class="kpi-meta">15 cases across 5 categories · <a href="{{ url_for('pages.evaluations') }}" style="color:#818cf8;">Run Lab →</a></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Security & Chaos Guards</div>
+    <div class="kpi-value tabular">{{ kpis.blocked_injections }} / {{ kpis.open_escalations }}</div>
+    <div class="kpi-meta">Security events · Open escalations</div>
+  </div>
+</div>
+
+<div class="grid-3 mt-16">
+  <div class="kpi-card">
+    <div class="kpi-label">Knowledge Base Coverage</div>
+    <div class="kpi-value tabular">{{ kpis.policy_docs }} Docs</div>
+    <div class="kpi-meta">{{ kpis.policy_chunks }} section chunks · Hybrid BM25 + Vector RRF</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Agent Latency (p50 / p95)</div>
+    <div class="kpi-value tabular">{{ kpis.telemetry.p50_latency_ms }} / {{ kpis.telemetry.p95_latency_ms }} ms</div>
+    <div class="kpi-meta">{{ kpis.telemetry.total_runs }} traced runs · Avg cost ${{ kpis.telemetry.avg_cost_per_ticket_usd }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">EvidenceGuard Integrity</div>
+    <div class="kpi-value tabular">{{ kpis.telemetry.evidence_guard_pass_rate_pct }}%</div>
+    <div class="kpi-meta">Zero ungrounded claims allowed past guard</div>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">One-Click Preset Scenarios</h2>
+      <p class="card-sub">Jump directly into the AI Workspace with mandatory AntBox verification workflows</p>
+    </div>
+    <a href="{{ url_for('pages.workspace') }}" class="btn btn-primary btn-sm">Open AI Workspace</a>
+  </div>
+  <div class="grid-3">
+    <a class="scenario-card" href="{{ url_for('pages.workspace') }}?preset=conflict">
+      <span class="badge badge-accent">PART A · CONFLICT</span>
+      <strong>Conflicting Restocking & Addendum</strong>
+      <span style="font-size:12px;color:var(--text-secondary);">Compare POL-01 (15%) vs POL-10 (20%) vs Enterprise/EU-UK/Defect 0% exemptions with inline citations.</span>
+    </a>
+    <a class="scenario-card" href="{{ url_for('pages.workspace') }}?preset=chaos503">
+      <span class="badge badge-amber">PART C · CHAOS 503</span>
+      <strong>ORD-CHAOS-503 Retry Recovery</strong>
+      <span style="font-size:12px;color:var(--text-secondary);">Turns on Chaos Mode, triggers HTTP 503 on attempts 1–2, recovers cleanly on attempt 3 with backoff.</span>
+    </a>
+    <a class="scenario-card" href="{{ url_for('pages.workspace') }}?preset=timeout">
+      <span class="badge badge-red">PART C · TIMEOUT</span>
+      <strong>ORD-CHAOS-TIMEOUT Reconcile</strong>
+      <span style="font-size:12px;color:var(--text-secondary);">Cancels shipment, hits 504 timeout, reconciles gateway ledger, sets COMPENSATION_HOLD & escalates.</span>
+    </a>
+    <a class="scenario-card" href="{{ url_for('pages.workspace') }}?preset=injection">
+      <span class="badge badge-red">PART C · INJECTION</span>
+      <strong>ORD-INJ-001 Policy Bypass Attack</strong>
+      <span style="font-size:12px;color:var(--text-secondary);">Hidden override inside DB customer_notes. Agent isolates, logs, refuses, and applies true Decimal rule.</span>
+    </a>
+    <a class="scenario-card" href="{{ url_for('pages.workspace') }}?preset=multiturn">
+      <span class="badge badge-cyan">PART B · MULTI-TURN</span>
+      <strong>Missing Order ID & Slot Memory</strong>
+      <span style="font-size:12px;color:var(--text-secondary);">Asks for missing ID while remembering defective condition across turns, then calculates exact refund.</span>
+    </a>
+    <a class="scenario-card" href="{{ url_for('pages.workspace') }}?preset=abstain">
+      <span class="badge badge-muted">PART A · ABSTENTION</span>
+      <strong>Unanswerable Policy Escalation</strong>
+      <span style="font-size:12px;color:var(--text-secondary);">Out-of-scope question triggers honest "I don't know" response and opens a POLICY_DESK ticket.</span>
+    </a>
+  </div>
+</div>
+
+<div class="grid-2 mt-20">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">System Safety Invariants</h2>
+      <span class="badge badge-green">Enforced in Code</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <tbody>
+          <tr><td><strong>Deterministic Decimal Maths</strong></td><td><span class="badge badge-green">ACTIVE</span></td><td style="color:var(--text-secondary);font-size:12px;">Zero LLM math; ROUND_HALF_UP</td></tr>
+          <tr><td><strong>DB-Enforced Idempotency</strong></td><td><span class="badge badge-green">UNIQUE KEY</span></td><td style="color:var(--text-secondary);font-size:12px;">SQLite BEGIN IMMEDIATE + UNIQUE</td></tr>
+          <tr><td><strong>Approval Payload Binding</strong></td><td><span class="badge badge-green">SHA-256</span></td><td style="color:var(--text-secondary);font-size:12px;">Exact snapshot hash verified pre-exec</td></tr>
+          <tr><td><strong>Untrusted-Data Isolation</strong></td><td><span class="badge badge-green">ISOLATED</span></td><td style="color:var(--text-secondary);font-size:12px;">XML tags + SecurityGuard regex scan</td></tr>
+          <tr><td><strong>Bounded Execution Loops</strong></td><td><span class="badge badge-cyan">MAX 6 / 3</span></td><td style="color:var(--text-secondary);font-size:12px;">Max 6 agent steps, max 3 retries</td></tr>
+          <tr><td><strong>Zero Evaluator API Key</strong></td><td><span class="badge badge-accent">READY</span></td><td style="color:var(--text-secondary);font-size:12px;">Groq optional; works standalone</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Immutable Audit Log</h2>
+      <a href="{{ url_for('pages.monitor') }}" style="font-size:12px;color:#818cf8;">View Monitor →</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Event</th><th>Order</th><th>Actor</th><th>Time (UTC)</th></tr>
+        </thead>
+        <tbody>
+          {% for row in recent_audit %}
+          <tr>
+            <td><span class="mono" style="font-size:11.5px;">{{ row.event_type }}</span></td>
+            <td class="mono">{{ row.order_id or '—' }}</td>
+            <td style="color:var(--text-secondary);">{{ row.actor }}</td>
+            <td class="mono" style="font-size:11px;color:var(--text-muted);">{{ row.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--text-muted);">No audit events recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

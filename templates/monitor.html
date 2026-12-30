@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Execution Monitor{% endblock %}
+{% block page_title %}Execution Monitor &amp; Telemetry{% endblock %}
+{% block page_subtitle %}Live agent latency percentiles, retries, cost accounting, escalations, execution traces, and immutable audit logs{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+  <button id="refreshMonitorBtn" class="btn btn-secondary btn-sm" type="button">Refresh Telemetry</button>
+</div>
+
+<div class="grid-3">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Traced Runs</div>
+    <div class="kpi-value tabular" id="monTotalRuns">—</div>
+    <div class="kpi-meta" id="monAvgLatencyMeta">Avg latency: —</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">p50 Latency</div>
+    <div class="kpi-value tabular" id="monP50">—</div>
+    <div class="kpi-meta">Median end-to-end turn latency</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">p95 Latency</div>
+    <div class="kpi-value tabular" id="monP95">—</div>
+    <div class="kpi-meta">Tail latency across traced runs</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Retries</div>
+    <div class="kpi-value tabular" id="monRetries">—</div>
+    <div class="kpi-meta">Gateway backoff attempts (max 3/call)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Estimated Cost (USD)</div>
+    <div class="kpi-value tabular" id="monCost">—</div>
+    <div class="kpi-meta" id="monTokensMeta">Tokens in/out: —</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">EvidenceGuard Pass Rate</div>
+    <div class="kpi-value tabular" id="monGuardRate">—</div>
+    <div class="kpi-meta">Groundedness &amp; citation check</div>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Open Escalations &amp; Compensations</h2>
+      <p class="card-sub" id="monEscalationsSub">POLICY_DESK, FRAUD, and Chaos reconciliation escalations</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Escalation ID</th>
+          <th>Order ID</th>
+          <th>Queue</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Reason</th>
+          <th>Compensation Summary</th>
+        </tr>
+      </thead>
+      <tbody id="escalationsBody">
+        <tr><td colspan="7" style="color:var(--text-muted);">Loading escalations…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Recent Execution Traces</h2>
+      <p class="card-sub" id="monTracesSub">Click any trace row to expand steps, retrieved chunks with scores, and tool JSON</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Trace ID</th>
+          <th>Order</th>
+          <th>Status</th>
+          <th>Mode</th>
+          <th>User Message</th>
+          <th>Latency</th>
+          <th>Retries</th>
+          <th>EvidenceGuard</th>
+          <th>Time (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="tracesBody">
+        <tr><td colspan="9" style="color:var(--text-muted);">Loading traces…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Immutable Audit Logs</h2>
+      <p class="card-sub" id="monAuditSub">Append-only event log of approvals, payouts, duplicates prevented, and compensations</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Log ID</th>
+          <th>Event Type</th>
+          <th>Actor</th>
+          <th>Order ID</th>
+          <th>Idempotency Key</th>
+          <th>Created At (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="auditLogsBody">
+        <tr><td colspan="6" style="color:var(--text-muted);">Loading audit logs…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Evaluation Lab{% endblock %}
+{% block page_title %}AntBox Evaluation Lab{% endblock %}
+{% block page_subtitle %}15 deterministic benchmark cases across 5 test groups with Hybrid RRF vs Keyword-only ablation{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header" style="flex-wrap:wrap;">
+    <div>
+      <h2 class="card-title">Run Evaluation Suite</h2>
+      <p class="card-sub" id="evalMetaLine">No evaluation report loaded yet.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button id="runHybridEvalBtn" class="btn btn-primary btn-sm" type="button">Run Hybrid RRF Eval</button>
+      <button id="runKeywordEvalBtn" class="btn btn-secondary btn-sm" type="button">Run Keyword-Only Eval</button>
+    </div>
+  </div>
+
+  <div class="grid-4" style="margin-top:6px;">
+    <div class="kpi-card">
+      <div class="kpi-label">Overall Pass Rate</div>
+      <div class="kpi-value tabular" id="evalPassRate">—</div>
+      <div class="kpi-meta" id="evalPassedCounts">—</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Latency (p50 / p95)</div>
+      <div class="kpi-value tabular" id="evalLatency">—</div>
+      <div class="kpi-meta">Per-case execution time</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Cost / Ticket</div>
+      <div class="kpi-value tabular" id="evalAvgCost">—</div>
+      <div class="kpi-meta">Deterministic rules = $0 math</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Retrieval Mode</div>
+      <div class="kpi-value" id="evalMode" style="font-size:21px;">—</div>
+      <div class="kpi-meta" id="evalTimestamp">Timestamp: —</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Per-Group Pass Rates (5 AntBox Groups · 3 Cases Each)</h2>
+      <p class="card-sub">Visual breakdown across all 15 benchmark test cases</p>
+    </div>
+  </div>
+  <div id="evalGroupsContainer" class="grid-3">
+    <div style="color:var(--text-muted);">Run an evaluation to view per-group pass rate bars.</div>
+  </div>
+</div>
+
+<div id="ablationCard" class="card mt-20" style="display:none;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Retrieval Ablation Comparison (Hybrid RRF vs Keyword-Only)</h2>
+      <p class="card-sub">Side-by-side accuracy delta proving BM25 + Vector RRF advantage</p>
+    </div>
+    <span class="badge badge-accent">ABLATION REPORT</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Test Group</th>
+          <th>Hybrid RRF</th>
+          <th>Keyword-Only</th>
+          <th>Delta (Hybrid − Keyword)</th>
+        </tr>
+      </thead>
+      <tbody id="ablationTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Detailed 15-Case Breakdown</h2>
+      <p class="card-sub" id="evalCasesSub">Case-by-case expected vs actual outcomes</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Case ID</th>
+          <th>Group</th>
+          <th>Passed</th>
+          <th>Latency (ms)</th>
+          <th>Expected</th>
+          <th>Actual Summary</th>
+        </tr>
+      </thead>
+      <tbody id="evalCasesBody">
+        <tr><td colspan="6" style="color:var(--text-muted);">No evaluation cases loaded yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/evaluations.js') }}"></script>
+{% endblock %}

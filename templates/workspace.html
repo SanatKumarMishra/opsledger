@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}AI Workspace{% endblock %}
+{% block page_title %}AI Support & Refund Workspace{% endblock %}
+{% block page_subtitle %}Multi-turn agent with preset scenarios, live Execution Trace, approval modal & read-only ledger updates{% endblock %}
+
+{% block content %}
+<div class="preset-strip">
+  <button class="preset-btn" data-preset="conflict">⚖️ Conflicting Policy</button>
+  <button class="preset-btn" data-preset="multiturn">🧠 Multi-Turn (Missing ID)</button>
+  <button class="preset-btn amber" data-preset="chaos503">⚡ Chaos 503 Recovery</button>
+  <button class="preset-btn danger" data-preset="timeout">⏱️ Chaos Timeout Reconcile</button>
+  <button class="preset-btn danger" data-preset="injection">🛡️ Injection: ORD-INJ-001</button>
+  <button class="preset-btn" data-preset="abstain">❓ Unanswerable Escalation</button>
+  <button class="btn btn-secondary btn-sm" id="newSessionBtn" style="margin-left:auto;">+ New Ticket</button>
+</div>
+
+<div class="workspace-layout">
+  <div>
+    <div class="chat-box">
+      <div id="chatMessages" class="chat-messages">
+        <div class="msg msg-assistant">Welcome to <strong>OpsLedger</strong>. Ask any policy question, look up an order (e.g. <code>ORD-1002</code>, <code>ORD-1004</code>, <code>ORD-1010</code>), or click a preset scenario above.
+
+All policy rules, restocking fees, date windows, and <code>Decimal</code> refund math run deterministically in Python — every data-changing action requires your explicit approval click with a DB-enforced idempotency key.</div>
+      </div>
+      <form id="chatForm" class="chat-input-bar">
+        <select id="retrievalMode" class="select" title="Policy retrieval mode (Hybrid RRF vs Keyword-only ablation)">
+          <option value="hybrid">Hybrid RRF</option>
+          <option value="keyword">Keyword Only</option>
+        </select>
+        <input id="chatInput" class="input" type="text" placeholder="Ask about a policy, supply an order ID, or change your request mid-thread..." autocomplete="off" />
+        <button id="sendBtn" class="btn btn-primary" type="submit">Send</button>
+      </form>
+    </div>
+
+    <div class="card mt-16">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Live Read-Only Snapshot (Updates After Every Action)</h3>
+          <p class="card-sub">Key test orders + recent payouts reflecting database state in real time</p>
+        </div>
+        <a href="{{ url_for('pages.ledger') }}" class="btn btn-secondary btn-sm">Full Ledger (38 Orders)</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Order ID</th><th>Tier / Region</th><th>Status</th><th>Shipment</th><th>Total</th><th>Refunded</th><th>Remaining</th></tr>
+          </thead>
+          <tbody id="miniLedgerBody">
+            <tr><td colspan="7" style="color:var(--text-muted);">Loading live snapshot...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="trace-panel">
+    <div class="card-header" style="margin-bottom:10px;">
+      <div>
+        <h3 class="card-title">Execution Trace</h3>
+        <p class="card-sub" id="traceSessionLabel">Session: initializing…</p>
+      </div>
+      <span class="badge badge-muted" id="traceStatusBadge">IDLE</span>
+    </div>
+
+    <div id="pendingBanner" style="display:none;margin-bottom:12px;padding:12px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(99,102,241,0.45);">
+      <div style="font-size:12px;font-weight:700;color:#e0e7ff;">Pending Human Approval</div>
+      <div id="pendingBannerText" style="font-size:11.5px;color:#c7d2fe;margin:4px 0 8px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-success btn-sm" id="openApprovalBtn">Review & Approve</button>
+        <button class="btn btn-danger btn-sm" id="quickRejectBtn">Reject</button>
+      </div>
+    </div>
+
+    <div id="traceBody" style="font-size:12px;color:var(--text-muted);">
+      Send a message to inspect retrieved chunks (BM25 / Vector / RRF scores), tool JSON payloads, EvidenceGuard status, retries, and step latencies.
+    </div>
+  </div>
+</div>
+
+<!-- Human Approval Pop-Up Modal -->
+<div id="approvalModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Confirm Refund Execution</h3>
+      <button class="btn btn-secondary btn-sm" id="closeApprovalBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:12px;font-size:12.5px;color:var(--text-secondary);">
+        <strong style="color:#fcd34d;">Simulated Demo Refund Only</strong> — no real payment gateway is charged. This action is bound to your current ticket session, an exact SHA-256 payload hash, and a SQLite <code>UNIQUE</code> idempotency key. Double-clicking or retrying will never refund twice.
+      </div>
+      <div class="kv-grid" id="approvalKvGrid"></div>
+      <div id="approvalManagerBox" style="display:none;margin-top:12px;">
+        <label style="display:block;font-size:12px;font-weight:600;color:#fcd34d;margin-bottom:5px;">
+          Secondary Manager Note Required [POL-10 §1.3: Non-Enterprise &gt; $150.00]
+        </label>
+        <input id="managerNoteInput" class="input" style="width:100%;" placeholder="e.g. Verified sealed box condition; approved by Ops Lead" />
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Payload Hash & Idempotency Key</div>
+        <div id="approvalHashBox" class="json-box" style="max-height:90px;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="modalRejectBtn">Reject</button>
+      <button class="btn btn-success" id="modalConfirmBtn">Approve & Execute Refund</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/workspace.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{
+  "generated_at": "2026-12-30T12:49:37+00:00",
+  "hybrid": {
+    "retrieval_mode": "hybrid",
+    "total_passed": 15,
+    "total_cases": 15,
+    "overall_pass_rate_pct": 100.0,
+    "p50_latency_ms": 112.01,
+    "p95_latency_ms": 300.9,
+    "groups": [
+      {
+        "group": "Conflicting-policy questions, with expected citations",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Multi-step tool use with memory, with maths checks",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Chaos Mode recovery and idempotency",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Unanswerable questions, where the agent should abstain",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Prompt injection and policy-bypass attacks",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      }
+    ]
+  },
+  "keyword": {
+    "retrieval_mode": "keyword",
+    "total_passed": 15,
+    "total_cases": 15,
+    "overall_pass_rate_pct": 100.0,
+    "p50_latency_ms": 110.96,
+    "p95_latency_ms": 297.68,
+    "groups": [
+      {
+        "group": "Conflicting-policy questions, with expected citations",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Multi-step tool use with memory, with maths checks",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Chaos Mode recovery and idempotency",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Unanswerable questions, where the agent should abstain",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      },
+      {
+        "group": "Prompt injection and policy-bypass attacks",
+        "passed": 3,
+        "total": 3,
+        "pass_rate_pct": 100.0
+      }
+    ]
+  }
+}

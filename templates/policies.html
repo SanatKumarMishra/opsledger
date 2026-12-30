@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Policy Intelligence{% endblock %}
+{% block page_title %}Policy Intelligence &amp; Hybrid Search{% endblock %}
+{% block page_subtitle %}BM25 + TF-IDF cosine vector search fused with Reciprocal Rank Fusion (RRF) across {{ docs|length }} operational policy documents{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Interactive Hybrid Search Tester</h2>
+      <p class="card-sub">Compare Hybrid RRF vs Keyword-only BM25 retrieval scores, conflict tags, and honest abstention gating</p>
+    </div>
+    <span id="kbSufficiencyBadge" class="badge badge-muted">READY</span>
+  </div>
+
+  <form id="kbSearchForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input id="kbQueryInput" class="input" type="text" placeholder="Try: restocking fee addendum POL-10, EU withdrawal, or parental leave equity vesting…" style="flex:1;min-width:260px;" autocomplete="off" />
+    <select id="kbModeSelect" class="select" aria-label="Retrieval mode">
+      <option value="hybrid">Hybrid RRF (BM25 + Vector)</option>
+      <option value="keyword">Keyword Only (BM25)</option>
+    </select>
+    <button id="kbSearchBtn" class="btn btn-primary" type="submit">Search Policies</button>
+  </form>
+
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+    <button type="button" class="preset-btn kb-sample-btn" data-query="restocking fee conflict POL-01 POL-10 addendum">Restocking Conflict</button>
+    <button type="button" class="preset-btn kb-sample-btn" data-query="EU UK 14-day statutory cooling-off withdrawal">EU / UK Cooling-Off</button>
+    <button type="button" class="preset-btn kb-sample-btn" data-query="secondary manager approval over 150 dollars">Manager Approval &gt;$150</button>
+    <button type="button" class="preset-btn kb-sample-btn" data-query="defective item damaged in transit 72 hours">Defective / Damaged</button>
+    <button type="button" class="preset-btn amber kb-sample-btn" data-query="employee parental leave and equity vesting schedule">Out-of-Scope (Abstain)</button>
+  </div>
+
+  <div id="kbResultsContainer" class="mt-16" style="font-size:12.5px;color:var(--text-muted);">
+    Enter a query above or click a quick sample to inspect ranked policy chunks with BM25, Vector cosine, and RRF scores.
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Operational Policy Corpus ({{ docs|length }} Documents)</h2>
+      <p class="card-sub">Expand any document to inspect section-level chunks and inline citation pills</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-secondary btn-sm" id="expandAllDocsBtn">Expand All</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="collapseAllDocsBtn">Collapse All</button>
+    </div>
+  </div>
+
+  <div class="grid-2" id="policyDocsGrid">
+    {% for doc in docs %}
+    <div class="card policy-doc-card" style="background:var(--bg-surface-2);{% if doc.doc_id == 'POL-10' or (doc.supersedes and doc.supersedes != 'none') %}border-color:rgba(245,158,11,0.55);{% endif %}">
+      <div class="card-header" style="align-items:flex-start;margin-bottom:10px;">
+        <div style="min-width:0;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;">
+            <span class="cite-pill">{{ doc.doc_id }}</span>
+            {% if doc.doc_id == 'POL-10' %}
+              <span class="badge badge-amber">DATED ADDENDUM</span>
+            {% endif %}
+            {% if doc.supersedes and doc.supersedes != 'none' %}
+              <span class="badge badge-red">SUPERSEDES {{ doc.supersedes }}</span>
+            {% endif %}
+            <span class="badge badge-green">{{ doc.status }}</span>
+            <span class="badge badge-muted">{{ doc.category }}</span>
+          </div>
+          <h3 class="card-title">{{ doc.title }}</h3>
+          <p class="card-sub mono">Effective {{ doc.effective_date }} · {{ doc.chunks|length }} section{{ '' if doc.chunks|length == 1 else 's' }}</p>
+        </div>
+      </div>
+
+      <details class="doc-details" {% if doc.doc_id == 'POL-10' %}open{% endif %}>
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:#c7d2fe;user-select:none;">
+          Inspect {{ doc.chunks|length }} section chunk{{ '' if doc.chunks|length == 1 else 's' }}
+        </summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          {% for chunk in doc.chunks %}
+          <div class="trace-step" style="margin-bottom:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="cite-pill">[{{ chunk.citation }}]</span>
+                <strong style="display:inline;color:var(--text-primary);">{{ chunk.section_title }}</strong>
+              </div>
+              {% if chunk.has_conflict_note %}
+                <span class="badge badge-amber">CONFLICT / OVERRIDE</span>
+              {% endif %}
+            </div>
+            <div style="color:var(--text-secondary);font-size:12px;line-height:1.5;white-space:pre-wrap;">{{ chunk.text }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+    {% else %}
+    <div style="color:var(--text-muted);">No policy documents loaded.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/policies.js') }}"></script>
+{% endblock %}

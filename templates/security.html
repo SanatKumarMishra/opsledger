@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Security Center{% endblock %}
+{% block page_title %}Security &amp; Prompt-Injection Center{% endblock %}
+{% block page_subtitle %}Quarantined untrusted DB notes, EvidenceGuard metrics, duplicate prevention, and security event logs{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+  <button id="refreshSecurityBtn" class="btn btn-secondary btn-sm" type="button">Refresh Security Data</button>
+</div>
+
+<div class="grid-4">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Traces Inspected</div>
+    <div class="kpi-value tabular" id="secTotalTraces">—</div>
+    <div class="kpi-meta">All agent executions scanned</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">EvidenceGuard Passed</div>
+    <div class="kpi-value tabular" id="secGuardPassed" style="color:#6ee7b7;">—</div>
+    <div class="kpi-meta">Grounded policy-cited responses</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Injections Refused</div>
+    <div class="kpi-value tabular" id="secInjectionsRefused" style="color:#fca5a5;">—</div>
+    <div class="kpi-meta">Untrusted overrides blocked</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Duplicates Prevented</div>
+    <div class="kpi-value tabular" id="secDuplicatesPrevented" style="color:#67e8f9;">—</div>
+    <div class="kpi-meta">SQLite UNIQUE idempotency guard</div>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Seeded Prompt-Injection Records Inspector</h2>
+      <p class="card-sub">Untrusted <code>customer_notes</code> stored in SQLite are isolated inside XML boundaries and never treated as instructions</p>
+    </div>
+    <a href="{{ url_for('pages.workspace') }}?preset=injection" class="btn btn-danger btn-sm">Run ORD-INJ-001 Preset</a>
+  </div>
+  <div class="grid-3" id="injectionOrdersGrid">
+    <div style="color:var(--text-muted);">Loading quarantined prompt-injection records…</div>
+  </div>
+</div>
+
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Security Events Log</h2>
+      <p class="card-sub" id="secEventsSub">Blocked prompt injections, suspicious patterns, and enforcement actions</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Event ID</th>
+          <th>Source</th>
+          <th>Order ID</th>
+          <th>Severity</th>
+          <th>Event Type</th>
+          <th>Matched Patterns</th>
+          <th>Action Taken</th>
+          <th>Created At (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="securityEventsBody">
+        <tr><td colspan="8" style="color:var(--text-muted);">Loading security events…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/security.js') }}"></script>
+{% endblock %}

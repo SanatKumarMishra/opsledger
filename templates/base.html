@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}OpsLedger{% endblock %} — Autonomous Support & Refund Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">OL</div>
+        <div class="brand-text">
+          <strong>OpsLedger</strong>
+          <span>AntBox Enterprise Ops</span>
+        </div>
+      </div>
+
+      <nav class="nav-section">
+        <div class="nav-label">Command Console</div>
+        <a href="{{ url_for('pages.overview') }}" class="nav-link {% if active_page == 'overview' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+        </a>
+        <a href="{{ url_for('pages.workspace') }}" class="nav-link {% if active_page == 'workspace' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          AI Workspace
+        </a>
+        <a href="{{ url_for('pages.ledger') }}" class="nav-link {% if active_page == 'ledger' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          Order Ledger
+        </a>
+
+        <div class="nav-label" style="margin-top: 16px;">Intelligence & Safety</div>
+        <a href="{{ url_for('pages.policies') }}" class="nav-link {% if active_page == 'policies' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Policy Intelligence
+        </a>
+        <a href="{{ url_for('pages.monitor') }}" class="nav-link {% if active_page == 'monitor' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Execution Monitor
+        </a>
+        <a href="{{ url_for('pages.security') }}" class="nav-link {% if active_page == 'security' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Security Center
+        </a>
+        <a href="{{ url_for('pages.evaluations') }}" class="nav-link {% if active_page == 'evaluations' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Evaluation Lab
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>Ref Date: <span class="mono">{{ as_of_date }}</span> <span style="font-size:10px;opacity:0.8;">({{ 'live' if date_mode == 'live_system_date' else 'pinned' }})</span></div>
+        <div style="margin-top:4px;font-size:10.5px;color:{% if storage_is_ephemeral %}#fcd34d{% else %}var(--text-muted){% endif %};" title="{{ persistence_notice }}">
+          Storage: <span class="mono">{{ storage_mode }}</span>
+        </div>
+        <div class="engine-pill" title="LLM phrasing engine. All rules and Decimal maths always execute in Python.">
+          <span class="dot {% if llm_enabled %}dot-green{% else %}dot-amber{% endif %}"></span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ engine_label }}</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>{% block page_title %}OpsLedger{% endblock %}</h1>
+          <p>{% block page_subtitle %}Deterministic refund governance, policy grounding & Chaos recovery{% endblock %}</p>
+        </div>
+        <div class="topbar-controls">
+          <div id="globalChaosToggle" class="chaos-toggle {% if chaos_mode %}active{% endif %}" role="switch" aria-checked="{{ 'true' if chaos_mode else 'false' }}" tabindex="0" title="Toggle fixed Chaos Mode failures on ORD-CHAOS-503 & ORD-CHAOS-TIMEOUT">
+            <span>Chaos Mode: <strong id="chaosLabel">{{ 'ON' if chaos_mode else 'OFF' }}</strong></span>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </div>
+          <button id="globalResetBtn" class="btn btn-secondary btn-sm"
+            data-public-reset="{{ 'true' if public_reset_enabled else 'false' }}"
+            data-admin-token="{{ 'true' if admin_token_configured else 'false' }}"
+            title="Reset SQLite database back to clean 38-order seed snapshot (requires ALLOW_PUBLIC_RESET=true or X-Admin-Token)">
+            Reset Demo DB
+          </button>
+        </div>
+      </header>
+
+      <div style="padding:8px 28px;font-size:11.8px;background:{% if storage_is_ephemeral %}rgba(245,158,11,0.12){% else %}rgba(99,102,241,0.08){% endif %};border-bottom:1px solid var(--border);color:{% if storage_is_ephemeral %}#fde68a{% else %}var(--text-secondary){% endif %};display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <span><strong>Demo / Simulated Ledger Only:</strong> No real payments or card refunds are ever processed. {{ persistence_notice }}</span>
+        <span class="mono" style="font-size:10.5px;opacity:0.85;">{{ 'Reset: public opt-in' if public_reset_enabled else ('Reset: admin token required' if admin_token_configured else 'Reset: disabled publicly') }}</span>
+      </div>
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
